@@ -1,0 +1,327 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Space Player ♡</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #211832;
+  color: #f7edff;
+  font-family: Arial, sans-serif;
+}
+
+button, input { font: inherit; }
+
+.app {
+  max-width: 650px;
+  margin: auto;
+  padding: 22px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.logo {
+  font-size: 23px;
+  font-weight: bold;
+}
+
+.tag {
+  font-size: 10px;
+  background: #49315b;
+  padding: 7px 10px;
+  border-radius: 20px;
+  letter-spacing: 1px;
+}
+
+.panel {
+  background: #352449;
+  border: 1px solid #59416e;
+  border-radius: 18px;
+  padding: 22px;
+  margin-bottom: 18px;
+}
+
+h2 { margin: 0 0 9px; }
+
+p {
+  color: #d6c4e5;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  border: 2px solid #76568e;
+  border-radius: 10px;
+  background: #241a31;
+  color: white;
+  outline: none;
+  margin: 10px 0;
+}
+
+input:focus { border-color: #d5a6ff; }
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 10px;
+  padding: 13px 16px;
+  font-weight: bold;
+}
+
+.primary {
+  width: 100%;
+  background: #c69be8;
+  color: #281936;
+}
+
+.cookie {
+  background: #49315b;
+}
+
+.cookie button {
+  background: #edcf98;
+  color: #49315b;
+  width: 100%;
+}
+
+.error {
+  color: #ffb8c5;
+  font-size: 12px;
+  min-height: 16px;
+}
+
+#playerScreen { display: none; }
+
+.video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 12px;
+  background: #100c16;
+}
+
+.back {
+  margin-top: 14px;
+  background: #49315b;
+  color: white;
+}
+
+footer {
+  text-align: center;
+  color: #ad96c2;
+  font-size: 11px;
+  margin-top: 24px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">my space ♡</div>
+  <div class="tag">VIDEO CORNER</div>
+</header>
+
+<main id="homeScreen">
+
+  <section class="panel">
+    <h2>what are we watching? ♡</h2>
+    <p>Paste your YouTube link below!</p>
+
+    <form id="videoForm">
+      <input
+        id="videoInput"
+        type="url"
+        placeholder="https://youtube.com/watch?v=..."
+        autocomplete="off"
+        required
+      >
+      <button class="primary" type="submit">
+        ♡ assistir vídeo
+      </button>
+    </form>
+
+    <div class="error" id="error"></div>
+  </section>
+
+  <section class="panel cookie">
+    <h2>🥠 Biscoito da sorte</h2>
+    <p>
+      Precisa de um pouquinho de alegria?
+      Deixe o biscoito escolher um vídeo surpresa!
+    </p>
+    <button id="fortuneButton">
+      abrir meu biscoito!
+    </button>
+    <p id="fortuneMessage"></p>
+  </section>
+
+</main>
+
+<section id="playerScreen">
+  <div id="playerContainer"></div>
+  <button class="back" id="backButton">
+    ← escolher outro vídeo
+  </button>
+</section>
+
+<footer>
+  made with ♡ for your little corner of the internet
+</footer>
+
+</div>
+
+<script>
+// Coloque aqui seus vídeos favoritos para o biscoito.
+// Cada vídeo precisa de um ID válido do YouTube.
+
+const fortuneVideos = [
+  // Exemplo:
+  // {
+  //   id: "ID_DO_VIDEO",
+  //   tags: ["alegria", "fofura", "motivação"]
+  // },
+];
+
+// Palavras-chave positivas disponíveis.
+const positiveWords = [
+  "alegria",
+  "fofura",
+  "motivação",
+  "amizade",
+  "calma",
+  "criatividade",
+  "felicidade"
+];
+
+const homeScreen = document.getElementById("homeScreen");
+const playerScreen = document.getElementById("playerScreen");
+const playerContainer = document.getElementById("playerContainer");
+const error = document.getElementById("error");
+
+function extractVideoId(url) {
+  try {
+    const parsed = new URL(url);
+    let id = "";
+
+    if (parsed.hostname === "youtu.be") {
+      id = parsed.pathname.slice(1);
+    } else if (
+      parsed.hostname.endsWith("youtube.com") ||
+      parsed.hostname.endsWith("youtube-nocookie.com")
+    ) {
+      if (parsed.pathname === "/watch") {
+        id = parsed.searchParams.get("v") || "";
+      } else if (parsed.pathname.startsWith("/embed/")) {
+        id = parsed.pathname.split("/")[2] || "";
+      } else if (parsed.pathname.startsWith("/shorts/")) {
+        id = parsed.pathname.split("/")[2] || "";
+      }
+    }
+
+    return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadVideo(id) {
+  if (!/^[a-zA-Z0-9_-]{11}$/.test(id)) return;
+
+  const frame = document.createElement("iframe");
+
+  frame.className = "video";
+  frame.src =
+    "https://www.youtube-nocookie.com/embed/" +
+    encodeURIComponent(id) +
+    "?playsinline=1&rel=0";
+
+  frame.title = "YouTube player";
+  frame.allow =
+    "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+
+  playerContainer.replaceChildren(frame);
+  homeScreen.style.display = "none";
+  playerScreen.style.display = "block";
+
+  const url = new URL(window.location.href);
+  url.searchParams.set("v", id);
+  history.replaceState({}, "", url);
+}
+
+document.getElementById("videoForm").addEventListener("submit", event => {
+  event.preventDefault();
+
+  const id = extractVideoId(
+    document.getElementById("videoInput").value.trim()
+  );
+
+  if (!id) {
+    error.textContent = "Hmm... esse link não parece válido. Tente outro!";
+    return;
+  }
+
+  error.textContent = "";
+  loadVideo(id);
+});
+
+document.getElementById("backButton").addEventListener("click", () => {
+  playerContainer.replaceChildren();
+  playerScreen.style.display = "none";
+  homeScreen.style.display = "block";
+
+  const url = new URL(window.location.href);
+  url.searchParams.delete("v");
+  history.replaceState({}, "", url);
+});
+
+document.getElementById("fortuneButton").addEventListener("click", () => {
+  const message = document.getElementById("fortuneMessage");
+
+  if (!fortuneVideos.length) {
+    message.textContent =
+      "Seu biscoito ainda está vazio! Adicione alguns vídeos à coleção no código. ♡";
+    return;
+  }
+
+  const chosenWord =
+    positiveWords[Math.floor(Math.random() * positiveWords.length)];
+
+  const matching = fortuneVideos.filter(video =>
+    video.tags.includes(chosenWord)
+  );
+
+  const pool = matching.length ? matching : fortuneVideos;
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+  message.textContent = "Seu biscoito trouxe: " + chosenWord + " ♡";
+
+  loadVideo(chosen.id);
+});
+
+// Permite abrir diretamente um vídeo pela URL ?v=ID
+const initialId = new URLSearchParams(location.search).get("v");
+
+if (initialId && /^[a-zA-Z0-9_-]{11}$/.test(initialId)) {
+  loadVideo(initialId);
+}
+</script>
+</body>
+</html>
